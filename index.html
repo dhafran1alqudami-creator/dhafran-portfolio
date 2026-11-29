@@ -7,7 +7,7 @@
   <meta name="description" content="الموقع الشخصي لظفران القدمي — مدخل بيانات ومصمم جرافيك. خبرة في إدخال البيانات بنظام Onyx Pro والتصميم الجرافيكي عبر الجوال والكمبيوتر." />
   <meta name="keywords" content="ظفران القدمي, مدخل بيانات, مصمم جرافيك, Onyx Pro, ثروة العربية, مترو مارت, ديار التميز, مكة المكرمة" />
   <meta name="robots" content="index, follow" />
-  <link id="dynamic-canonical-link" rel="canonical" href="https://dhafran-alqudami.example/" />
+  <link id="dynamic-canonical-link" rel="canonical" href="https://dhafran1alqudami-creator.github.io/dhafran-portfolio/" />
   <meta property="og:title" content="ظفران القدمي | مدخل بيانات ومصمم جرافيك" />
   <meta property="og:description" content="أجمع بين دقة البيانات وجمال التصميم لأحوّل الأفكار إلى أعمال مميزة." />
   <meta property="og:type" content="website" />
@@ -514,7 +514,7 @@
           seoTitleEn: `${p.en} | Dhafran Al-Qudami — Data Entry & Graphic Designer`,
           seoDescAr: `صفحة ${p.ar} للموقع الشخصي لظفران القدمي — مدخل بيانات ومصمم جرافيك.`,
           seoDescEn: `${p.en} page of Dhafran Al-Qudami personal portfolio.`,
-          canonicalUrl: `https://dhafran-alqudami.example${p.slug}`,
+          canonicalUrl: `https://dhafran1alqudami-creator.github.io/dhafran-portfolio${p.slug === '/' ? '/' : p.slug}`,
           indexable: p.indexable,
           inSitemap: p.inSitemap,
           status: 'published',
@@ -540,8 +540,8 @@
           whatsappGreetingEn: 'Hello Dhafran, I would like to reach out regarding...',
           contactEmail: 'dhafran1alqudami@gmail.com',
           phoneNumber: '+966578447139',
-          siteUrl: 'https://dhafran-alqudami.example',
-          digitalCardQrContent: 'https://dhafran-alqudami.example',
+          siteUrl: 'https://dhafran1alqudami-creator.github.io/dhafran-portfolio',
+          digitalCardQrContent: 'https://dhafran1alqudami-creator.github.io/dhafran-portfolio/',
           seoConfig: {
             globalKeywordsAr: 'ظفران القدمي, مدخل بيانات, مصمم جرافيك, Onyx Pro, ثروة العربية, مترو مارت, ديار التميز, مكة المكرمة',
             globalKeywordsEn: 'Dhafran Al-Qudami, Data Entry, Graphic Designer, Onyx Pro, Tharwa Arabia, Metro Mart, Diyar Al-Tamayuz, Makkah',
@@ -1338,7 +1338,7 @@ Through this website, I aim to present a clear and organized picture of my caree
       const pageDesc = t(pageConfig.seoDescAr, pageConfig.seoDescEn);
       const keywords = t(seoCfg.globalKeywordsAr, seoCfg.globalKeywordsEn) || '';
       const isIndexable = seoCfg.allowIndexing !== false && pageConfig.indexable !== false;
-      const baseUrl = (state.meta.siteUrl || 'https://dhafran-alqudami.example').replace(/\/+$/, '');
+      const baseUrl = (state.meta.siteUrl || 'https://dhafran1alqudami-creator.github.io/dhafran-portfolio').replace(/\/+$/, '');
       const canonical = pageConfig.canonicalUrl || (baseUrl + (pageConfig.slug === '/' ? '/' : (pageConfig.slug || '')));
 
       document.title = pageTitle;
@@ -2607,4 +2607,4 @@ Through this website, I aim to present a clear and organized picture of my caree
     })();
   </script>
 </body>
-</html>
+  </html>
