@@ -5,11 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ظفران القدمي | مدخل بيانات ومصمم جرافيك</title>
   <meta name="description" content="الموقع الشخصي لظفران القدمي — مدخل بيانات ومصمم جرافيك. خبرة في إدخال البيانات بنظام Onyx Pro والتصميم الجرافيكي عبر الجوال والكمبيوتر." />
-  <meta name="keywords" content="ظفران القدمي, مدخل بيانات, مصمم جرافيك, Onyx Pro, ثروة العربية, مترو مارت, ديار التميز, مكة المكرمة" />
+  <meta name="keywords" content="ظفران القدمي, مدخل بيانات, مدخل بيانات أصناف, إدخال بيانات عن بعد, إدخال بيانات أونلاين, إدخال الأصناف, تعريف الأصناف, أكواد الأصناف, باركود الأصناف, أسعار الأصناف, وحدات الأصناف, إدخال فواتير وأصناف, نظام أونكس برو, Onyx Pro, مصمم جرافيك, مصمم جرافيك محترف, مصمم جرافيك عن بعد, تصميم جرافيك, تصميم إعلانات سوشيال ميديا, تصميم بوسترات, تصميم شعارات وهوية بصرية, تصميم منشورات تجارية, مصمم عبر الجوال والكمبيوتر, خدمات إدخال بيانات الأصناف والتصميم, أعمال حرة, فريلانسر, السعودية" />
   <meta name="robots" content="index, follow" />
   <link id="dynamic-canonical-link" rel="canonical" href="https://dhafran1alqudami-creator.github.io/dhafran-portfolio/" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/dhafran-portfolio/favicon.png" />
+  <link rel="icon" type="image/png" sizes="96x96" href="/dhafran-portfolio/favicon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/dhafran-portfolio/favicon.png" />
   <link rel="icon" type="image/png" href="favicon.png" />
-  <link rel="apple-touch-icon" href="favicon.png" />
+  <link rel="apple-touch-icon" href="/dhafran-portfolio/favicon.png" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "ظفران القدمي",
+    "alternateName": ["Dhafran Alqudami", "ظفران القدمي - مدخل بيانات ومصمم جرافيك"],
+    "url": "https://dhafran1alqudami-creator.github.io/dhafran-portfolio/"
+  }
+  </script>
   <meta property="og:title" content="ظفران القدمي | مدخل بيانات ومصمم جرافيك" />
   <meta property="og:description" content="أجمع بين دقة البيانات وجمال التصميم لأحوّل الأفكار إلى أعمال مميزة." />
   <meta property="og:type" content="website" />
@@ -545,8 +557,8 @@
           siteUrl: 'https://dhafran1alqudami-creator.github.io/dhafran-portfolio',
           digitalCardQrContent: 'https://dhafran1alqudami-creator.github.io/dhafran-portfolio/',
           seoConfig: {
-            globalKeywordsAr: 'ظفران القدمي, مدخل بيانات, مصمم جرافيك, Onyx Pro, ثروة العربية, مترو مارت, ديار التميز, مكة المكرمة',
-            globalKeywordsEn: 'Dhafran Al-Qudami, Data Entry, Graphic Designer, Onyx Pro, Tharwa Arabia, Metro Mart, Diyar Al-Tamayuz, Makkah',
+            globalKeywordsAr: 'ظفران القدمي, مدخل بيانات, مدخل بيانات أصناف, إدخال بيانات عن بعد, إدخال بيانات أونلاين, إدخال الأصناف, تعريف الأصناف, أكواد الأصناف, باركود الأصناف, أسعار الأصناف, وحدات الأصناف, إدخال فواتير وأصناف, نظام أونكس برو, Onyx Pro, مصمم جرافيك, مصمم جرافيك محترف, مصمم جرافيك عن بعد, تصميم جرافيك, تصميم إعلانات سوشيال ميديا, تصميم بوسترات, تصميم شعارات وهوية بصرية, تصميم منشورات تجارية, مصمم عبر الجوال والكمبيوتر, خدمات إدخال بيانات الأصناف والتصميم, أعمال حرة, فريلانسر, السعودية',
+            globalKeywordsEn: 'Dhafran Al-Qudami, Dhafran Alqudami, Item Data Entry, Product Data Entry, Data Entry, Remote Data Entry, Online Data Entry, Barcode and SKU Entry, Item Pricing and Units, Onyx Pro, ERP Item Data Entry, Graphic Designer, Freelance Graphic Designer, Remote Graphic Design, Social Media Design, Poster Design, Logo and Brand Identity, Mobile and PC Graphic Design, Saudi Arabia',
             googleSearchConsoleCode: '',
             googlePublishedAt: '',
             googlePublishNote: '',
@@ -1054,7 +1066,8 @@ Through this website, I aim to present a clear and organized picture of my caree
     }
 
     function formatMultiline(text) {
-      return escapeHtml(text || '').replace(/\n/g, '<br />');
+      return escapeHtml(text || '').replace(/
+/g, '<br />');
     }
 
     function isArabic() {
@@ -1275,7 +1288,9 @@ Through this website, I aim to present a clear and organized picture of my caree
       document.getElementById('header-brand-role').textContent = role;
       document.getElementById('footer-name').textContent = name;
       document.getElementById('footer-role').textContent = role;
-      document.getElementById('footer-bio').textContent = t(state.identity.aboutUsAr.split('\n')[0], state.identity.aboutUsEn.split('\n')[0]);
+      document.getElementById('footer-bio').textContent = t(state.identity.aboutUsAr.split('
+')[0], state.identity.aboutUsEn.split('
+')[0]);
       document.getElementById('footer-pages-title').textContent = t('صفحات الموقع', 'Site Pages');
       document.getElementById('footer-actions-title').textContent = t('التواصل والمتابعة', 'Connect & Follow');
       document.getElementById('footer-follow-btn').textContent = getFollowButtonLabel();
@@ -2131,7 +2146,8 @@ Through this website, I aim to present a clear and organized picture of my caree
         `EMAIL:${state.meta.contactEmail}`,
         `URL:${state.meta.siteUrl}`,
         'END:VCARD'
-      ].join('\r\n');
+      ].join('
+');
 
       const blob = new Blob([vcf], { type: 'text/vcard;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
@@ -2144,7 +2160,9 @@ Through this website, I aim to present a clear and organized picture of my caree
     }
 
     function copyContactDetails() {
-      const text = `${state.identity.nameAr} — ${state.identity.roleAr}\n${t('الهاتف', 'Phone')}: ${state.meta.phoneNumber}\n${t('البريد', 'Email')}: ${state.meta.contactEmail}`;
+      const text = `${state.identity.nameAr} — ${state.identity.roleAr}
+${t('الهاتف', 'Phone')}: ${state.meta.phoneNumber}
+${t('البريد', 'Email')}: ${state.meta.contactEmail}`;
       const ta = document.createElement('textarea');
       ta.value = text;
       document.body.appendChild(ta);
