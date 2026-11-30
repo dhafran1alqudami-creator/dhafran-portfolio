@@ -1066,8 +1066,7 @@ Through this website, I aim to present a clear and organized picture of my caree
     }
 
     function formatMultiline(text) {
-      return escapeHtml(text || '').replace(/
-/g, '<br />');
+      return escapeHtml(text || '').replace(/\n/g, '<br />');
     }
 
     function isArabic() {
@@ -1288,9 +1287,7 @@ Through this website, I aim to present a clear and organized picture of my caree
       document.getElementById('header-brand-role').textContent = role;
       document.getElementById('footer-name').textContent = name;
       document.getElementById('footer-role').textContent = role;
-      document.getElementById('footer-bio').textContent = t(state.identity.aboutUsAr.split('
-')[0], state.identity.aboutUsEn.split('
-')[0]);
+      document.getElementById('footer-bio').textContent = t(state.identity.aboutUsAr.split('\n')[0], state.identity.aboutUsEn.split('\n')[0]);
       document.getElementById('footer-pages-title').textContent = t('صفحات الموقع', 'Site Pages');
       document.getElementById('footer-actions-title').textContent = t('التواصل والمتابعة', 'Connect & Follow');
       document.getElementById('footer-follow-btn').textContent = getFollowButtonLabel();
@@ -2146,8 +2143,7 @@ Through this website, I aim to present a clear and organized picture of my caree
         `EMAIL:${state.meta.contactEmail}`,
         `URL:${state.meta.siteUrl}`,
         'END:VCARD'
-      ].join('
-');
+      ].join('\r\n');
 
       const blob = new Blob([vcf], { type: 'text/vcard;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
@@ -2533,20 +2529,33 @@ ${t('البريد', 'Email')}: ${state.meta.contactEmail}`;
       }
     });
 
-    window.addEventListener('DOMContentLoaded', () => {
-      applyVisualPreferences();
-      initParticlesAndCursor();
-      recordRealVisitAndPageView('home');
-      renderCurrentPage();
+    function hideLoadingScreen() {
+      const loader = document.getElementById('loading-screen');
+      if (loader && !loader.classList.contains('hidden')) {
+        loader.style.opacity = '0';
+        setTimeout(() => loader.classList.add('hidden'), 350);
+      }
+    }
 
-      setTimeout(() => {
-        const loader = document.getElementById('loading-screen');
-        if (loader) {
-          loader.style.opacity = '0';
-          setTimeout(() => loader.classList.add('hidden'), 500);
-        }
-      }, 450);
-    });
+    function bootApp() {
+      try {
+        applyVisualPreferences();
+        initParticlesAndCursor();
+        recordRealVisitAndPageView('home');
+        renderCurrentPage();
+      } catch (bootErr) {
+        console.error('App boot error:', bootErr);
+      } finally {
+        setTimeout(hideLoadingScreen, 250);
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', bootApp);
+    } else {
+      bootApp();
+    }
+    setTimeout(hideLoadingScreen, 1200);
   </script>
   <!-- Firebase Realtime Database Sync -->
   <script type="module">
