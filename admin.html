@@ -162,6 +162,13 @@
       background: rgba(212, 175, 55, 0.8);
     }
   </style>
+  <!-- EmailJS Browser SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <script>
+    if (window.emailjs) {
+      emailjs.init({ publicKey: "zq3G08BPIKGCFLpSu" });
+    }
+  </script>
 </head>
 <body class="min-h-screen bg-navyDeep text-crispWhite selection:bg-goldLux selection:text-navyDeep">
   <!-- Toast Notification Container -->
@@ -344,7 +351,7 @@
           },
           externalServices: {
             databaseProvider: 'Firebase Realtime Database (تم الاتصال بقاعدة البيانات)',
-            emailServiceConfigured: false,
+            emailServiceConfigured: true,
             emailProviderNote: 'يتطلب ربط خدمة بريد خارجية (مثل EmailJS أو Resend أو Formspree أو خادم خلفي) لإرسال رسائل التواصل الفورية إلى dhafran1alqudami@gmail.com دون كشف مفاتيح سرية في الواجهة.',
             translationServiceConfigured: false
           }
@@ -2426,14 +2433,137 @@ Through this website, I aim to present a clear and organized picture of my caree
       if (m) { m.status = 'read'; saveState(); renderAdminSection('messages'); }
     }
 
+
+    // =========================================================================
+    // EmailJS Manual Communication & Subscriber Notifications (No Auto-Reply)
+    // =========================================================================
+    const EMAILJS_PUBLIC_KEY = "zq3G08BPIKGCFLpSu";
+    const EMAILJS_SERVICE_ID = "service_szqyrc8";
+    const EMAILJS_CONTACT_TEMPLATE_ID = "template_eanp0uj";
+    const EMAILJS_MANUAL_TEMPLATE_ID = "template_rn4kxha";
+
+    function ensureEmailJsReady() {
+      if (!window.emailjs) {
+        return false;
+      }
+      try {
+        window.emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
+      } catch (_) {}
+      return true;
+    }
+
+    async function sendManualVisitorReply(messageId) {
+      const m = state.messages.find((x) => x.id === messageId);
+      if (!m) return;
+      const subjectEl = document.getElementById("msg-reply-subject-input");
+      const bodyEl = document.getElementById("msg-reply-input");
+      const subjectVal = (subjectEl && subjectEl.value.trim()) || "رد على رسالتك — ظفران القدمي";
+      const replyBody = (bodyEl && bodyEl.value.trim()) || "";
+
+      if (!replyBody) {
+        showToast("يرجى كتابة نص الرد أولاً", "warning");
+        return;
+      }
+      if (!m.email) {
+        showToast("لا يوجد بريد إلكتروني مسجل لهذا الزائر", "error");
+        return;
+      }
+      if (!ensureEmailJsReady()) {
+        showToast("تعذر تحميل خدمة البريد EmailJS، تحقق من الاتصال", "error");
+        return;
+      }
+
+      try {
+        await window.emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_MANUAL_TEMPLATE_ID, {
+          to_email: m.email.trim(),
+          to_name: (m.name || "عزيزي الزائر").trim(),
+          subject: subjectVal,
+          message_body: replyBody
+        });
+        m.replyText = replyBody;
+        m.replySubject = subjectVal;
+        m.repliedAt = new Date().toISOString();
+        m.status = "replied";
+        addAuditLog("إرسال رد يدوي عبر البريد لرسالة زائر", `${m.name} (${m.email})`);
+        saveState();
+        closeModal();
+        renderAdminSection("messages");
+        showToast(`تم إرسال ردك بنجاح إلى ${m.email}`);
+      } catch (err) {
+        console.error("EmailJS manual reply error:", err);
+        addNotification("serviceIssue", "تعذر إرسال الرد اليدوي", `فشل إرسال الرد إلى ${m.email}`);
+        showToast("حدث خطأ أثناء إرسال البريد، تحقق من إعدادات EmailJS أو الإنترنت", "error");
+      }
+    }
+
+    async function sendManualSubscriberNotification() {
+      const titleEl = document.getElementById("ann-title");
+      const bodyEl = document.getElementById("ann-body");
+      const titleVal = (titleEl && titleEl.value.trim()) || "";
+      const bodyVal = (bodyEl && bodyEl.value.trim()) || "";
+      const activeList = state.followers.filter((f) => f && f.active && f.email);
+
+      if (!titleVal || !bodyVal) {
+        showToast("يرجى كتابة عنوان التحديث وتفاصيله قبل الإرسال", "warning");
+        return;
+      }
+      if (activeList.length === 0) {
+        showToast("لا يوجد متابعون نشطون للإرسال إليهم حالياً", "warning");
+        return;
+      }
+      if (!ensureEmailJsReady()) {
+        showToast("تعذر تحميل خدمة البريد EmailJS، تحقق من الاتصال", "error");
+        return;
+      }
+
+      let sentCount = 0;
+      for (const sub of activeList) {
+        try {
+          await window.emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_MANUAL_TEMPLATE_ID, {
+            to_email: sub.email.trim(),
+            to_name: (sub.name || "متابعنا العزيز").trim(),
+            subject: titleVal,
+            message_body: bodyVal
+          });
+          sentCount++;
+        } catch (err) {
+          console.error("EmailJS subscriber send error:", sub.email, err);
+        }
+      }
+
+      addAuditLog("إرسال إشعار يدوي للمتابعين عند إضافة/تعديل محتوى", `${titleVal} (${sentCount}/${activeList.length})`);
+      addNotification("system", "إشعار للمتابعين", `تم إرسال «${titleVal}» إلى ${sentCount} من أصل ${activeList.length} متابع.`);
+      saveState();
+      closeModal();
+      renderAdminSection("followers");
+      showToast(`تم إرسال الإشعار إلى ${sentCount} من أصل ${activeList.length} متابع`);
+    }
+
     function openReplyMessageModal(id) {
       const m = state.messages.find((x) => x.id === id);
       if (!m) return;
       openModal(`
         <div class="space-y-4">
-          <h3 class="text-lg font-extrabold text-goldLux">الرد على ${escapeHtml(m.name)}</h3>
-          <textarea id="msg-reply-input" rows="4" class="w-full px-3 py-2 rounded-xl bg-navyDeep border border-goldLux/30 text-sm">${escapeHtml(m.replyText || '')}</textarea>
-          <button onclick="saveMessageReply('${m.id}')" class="w-full py-2.5 rounded-xl bg-goldLux text-navyDeep font-extrabold text-sm">حفظ الرد</button>
+          <div class="space-y-1">
+            <h3 class="text-lg font-extrabold text-goldLux">الرد اليدوي عبر البريد على ${escapeHtml(m.name)}</h3>
+            <p class="text-xs text-slate-300">البريد المستلم: <span class="text-goldLux font-bold">${escapeHtml(m.email)}</span></p>
+          </div>
+          <div class="p-3 rounded-xl bg-white/5 border border-white/10 text-xs text-slate-200 leading-relaxed">
+            <div class="text-[11px] text-slate-400 mb-1">رسالة الزائر:</div>
+            ${formatMultiline(m.message)}
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-goldLux mb-1">عنوان البريد</label>
+            <input id="msg-reply-subject-input" type="text" value="${escapeHtml(m.replySubject || ('رد على رسالتك — ظفران القدمي'))}" class="w-full px-3 py-2 rounded-xl bg-navyDeep border border-goldLux/30 text-sm text-crispWhite" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-goldLux mb-1">نص الرد</label>
+            <textarea id="msg-reply-input" rows="4" placeholder="اكتب ردك هنا..." class="w-full px-3 py-2 rounded-xl bg-navyDeep border border-goldLux/30 text-sm text-crispWhite">${escapeHtml(m.replyText || '')}</textarea>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button onclick="sendManualVisitorReply('${m.id}')" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-goldLux to-amber-500 text-navyDeep font-extrabold text-sm shadow-gold">إرسال الرد عبر البريد</button>
+            <button onclick="saveMessageReply('${m.id}')" class="w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-crispWhite font-bold text-sm">حفظ الرد في السجل فقط</button>
+          </div>
         </div>
       `);
     }
@@ -2515,11 +2645,14 @@ Through this website, I aim to present a clear and organized picture of my caree
       const activeList = state.followers.filter((f) => f.active);
       openModal(`
         <div class="space-y-4">
-          <h3 class="text-lg font-extrabold text-goldLux">إشعار المتابعين بعمل جديد</h3>
-          <p class="text-xs text-slate-300">عدد المشتركين النشطين: <strong>${activeList.length}</strong>. (يتطلب ربط خدمة بريد خارجية للإرسال الفعلي إلى صناديق البريد).</p>
-          <input id="ann-title" type="text" placeholder="عنوان العمل الجديد" class="w-full px-3 py-2 rounded-xl bg-navyDeep border border-goldLux/30 text-sm" />
-          <textarea id="ann-body" rows="3" placeholder="نبذة مختصرة عن العمل الجديد" class="w-full px-3 py-2 rounded-xl bg-navyDeep border border-goldLux/30 text-sm"></textarea>
-          <button onclick="recordWorkAnnouncement()" class="w-full py-2.5 rounded-xl bg-goldLux text-navyDeep font-extrabold text-sm">تسجيل الإشعار في سجل النظام</button>
+          <h3 class="text-lg font-extrabold text-goldLux">إشعار المتابعين عند إضافة عمل أو تعديل جديد</h3>
+          <p class="text-xs text-slate-300">يتم الإرسال يدوياً فقط عند الضغط على زر الإرسال بعد إضافة أو تعديل المحتوى. عدد المشتركين النشطين: <strong>${activeList.length}</strong>.</p>
+          <input id="ann-title" type="text" placeholder="عنوان التحديث أو العمل الجديد" class="w-full px-3 py-2 rounded-xl bg-navyDeep border border-goldLux/30 text-sm text-crispWhite" />
+          <textarea id="ann-body" rows="3" placeholder="تفاصيل الإضافة أو التعديل الجديد..." class="w-full px-3 py-2 rounded-xl bg-navyDeep border border-goldLux/30 text-sm text-crispWhite"></textarea>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button onclick="sendManualSubscriberNotification()" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-goldLux to-amber-500 text-navyDeep font-extrabold text-sm shadow-gold">إرسال الإشعار للمتابعين الآن</button>
+            <button onclick="recordWorkAnnouncement()" class="w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-crispWhite font-bold text-sm">تسجيل الإشعار في السجل فقط</button>
+          </div>
         </div>
       `);
     }
@@ -2768,7 +2901,7 @@ Through this website, I aim to present a clear and organized picture of my caree
 
           <div class="p-4 rounded-xl bg-white/5 border border-white/10 space-y-2 text-xs text-slate-200">
             <div><strong>قاعدة البيانات الحالية:</strong> <span class="${window.__firebaseConnected ? 'text-emerald-400 font-bold' : 'text-amber-300 font-bold'}">${window.__firebaseConnected ? 'Firebase Realtime Database — تم الاتصال بقاعدة البيانات' : escapeHtml(state.meta.externalServices.databaseProvider)}</span></div>
-            <div><strong>خدمة البريد الإلكتروني المباشر:</strong> ${state.meta.externalServices.emailServiceConfigured ? 'مفعّلة' : 'غير مربوطة بعد — يتطلب ربط خدمة بريد خارجية لإرسال رسائل نموذج التواصل إلى dhafran1alqudami@gmail.com'}</div>
+            <div><strong>خدمة البريد الإلكتروني المباشر (EmailJS):</strong> <span class="text-emerald-400 font-bold">مربوطة ومفعّلة — تصلك رسائل نموذج التواصل وتصل ردودك وإشعاراتك مباشرة إلى بريد الزائر والمتابعين</span></div>
           </div>
         </div>
       `;

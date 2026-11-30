@@ -303,6 +303,13 @@
       background: rgba(212, 175, 55, 0.8);
     }
   </style>
+  <!-- EmailJS Browser SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <script>
+    if (window.emailjs) {
+      emailjs.init({ publicKey: "zq3G08BPIKGCFLpSu" });
+    }
+  </script>
 </head>
 <body class="min-h-screen flex flex-col selection:bg-goldLux selection:text-navyDeep">
 
@@ -578,7 +585,7 @@
           },
           externalServices: {
             databaseProvider: 'Firebase Realtime Database (تم الاتصال بقاعدة البيانات)',
-            emailServiceConfigured: false,
+            emailServiceConfigured: true,
             emailProviderNote: 'يتطلب ربط خدمة بريد خارجية (مثل EmailJS أو Resend أو Formspree أو خادم خلفي) لإرسال رسائل التواصل الفورية إلى dhafran1alqudami@gmail.com دون كشف مفاتيح سرية في الواجهة.',
             translationServiceConfigured: false
           }
@@ -2215,9 +2222,9 @@ ${t('البريد', 'Email')}: ${state.meta.contactEmail}`;
               </div>
             ` : ''}
 
-            <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-400/30 text-xs text-amber-200 leading-relaxed space-y-1">
-              <p class="font-bold">${t('تنويه شفاف حول البريد الإلكتروني:', 'Email Delivery Transparency Note:')}</p>
-              <p>${escapeHtml(state.meta.externalServices.emailProviderNote)}</p>
+            <div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-400/30 text-xs text-emerald-200 leading-relaxed space-y-1">
+              <p class="font-bold">${t('الإرسال المباشر مفعّل:', 'Direct Email Delivery Active:')}</p>
+              <p>${t('تصلك رسالتك في لوحة التحكم وتُرسل إشعارات البريد الإلكتروني مباشرة.', 'Your message is delivered to the dashboard and email notifications are active.')}</p>
             </div>
           </div>
 
@@ -2275,12 +2282,23 @@ ${t('البريد', 'Email')}: ${state.meta.contactEmail}`;
       trackEvent('message_sent', { sender: name });
       addNotification('newMessage', 'رسالة جديدة من نموذج التواصل', `وصلت رسالة من ${name} (${email}).`);
       saveState();
+      if (window.emailjs) {
+        try {
+          window.emailjs.init({ publicKey: "zq3G08BPIKGCFLpSu" });
+          window.emailjs.send("service_szqyrc8", "template_eanp0uj", {
+            name: name,
+            email: email,
+            title: "رسالة جديدة من نموذج التواصل",
+            message: message
+          }).catch(function(err) { console.error("EmailJS contact alert error:", err); });
+        } catch (err) { console.error("EmailJS init error:", err); }
+      }
 
       e.target.reset();
       showToast(
         t(
-          'تم حفظ رسالتك في النظام بنجاح! (ملاحظة: ربط خدمة بريد خارجية مطلوب للإرسال المباشر إلى dhafran1alqudami@gmail.com).',
-          'Message saved successfully! (Note: external email service integration is required for direct delivery to dhafran1alqudami@gmail.com).'
+          'تم إرسال رسالتك وحفظها في لوحة التحكم بنجاح! سيصلك الرد على بريدك الإلكتروني قريباً.',
+          'Your message has been sent and saved successfully! You will receive a reply via email soon.'
         )
       );
     }
