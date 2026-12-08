@@ -15,36 +15,52 @@
   <link rel="icon" type="image/png" sizes="192x192" href="https://dhafran1alqudami-creator.github.io/dhafran-portfolio/favicon.png" />
   <link rel="icon" type="image/png" href="favicon.png" />
   <link rel="apple-touch-icon" href="https://dhafran1alqudami-creator.github.io/dhafran-portfolio/favicon.png" />
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "WebSite",
-    "name": "ظفران القدمي | مدخل بيانات",
-    "alternateName": ["ظفران", "القدمي", "ظفران القدمي", "ظفران مدخل بيانات", "مدخل بيانات عن بعد", "اونكس برو", "Dhafran Alqudami"],
-    "url": "https://dhafran1alqudami-creator.github.io/dhafran-portfolio/"
-  }
-  </script>
+  <meta name="author" content="ظفران القدمي" />
+  <meta name="theme-color" content="#071426" />
+  <meta property="og:locale" content="ar_SA" />
   <meta property="og:title" content="ظفران القدمي | مدخل بيانات" />
   <meta property="og:description" content="السيرة الذاتية والموقع الرسمي لظفران القدمي — مدخل بيانات عن بعد وخبير نظام اونكس برو (Onyx Pro) ومصمم جرافيك." />
   <meta property="og:url" content="https://dhafran1alqudami-creator.github.io/dhafran-portfolio/" />
   <meta property="og:image" content="https://dhafran1alqudami-creator.github.io/dhafran-portfolio/profile.png" />
+  <meta property="og:image:secure_url" content="https://dhafran1alqudami-creator.github.io/dhafran-portfolio/profile.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="800" />
+  <meta property="og:image:height" content="800" />
   <meta property="og:image:alt" content="ظفران القدمي - مدخل بيانات ومصمم جرافيك" />
   <meta property="og:type" content="profile" />
+  <meta property="profile:first_name" content="ظفران" />
+  <meta property="profile:last_name" content="القدمي" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="ظفران القدمي | مدخل بيانات" />
   <meta name="twitter:description" content="الموقع الشخصي والسيرة الذاتية لظفران القدمي — مدخل بيانات عن بعد ونظام اونكس برو ومصمم جرافيك." />
   <meta name="twitter:image" content="https://dhafran1alqudami-creator.github.io/dhafran-portfolio/profile.png" />
+  <meta name="twitter:image:alt" content="ظفران القدمي - مدخل بيانات ومصمم جرافيك" />
+  <link rel="image_src" href="https://dhafran1alqudami-creator.github.io/dhafran-portfolio/profile.png" />
 
-  <!-- Schema.org Person & ProfilePage JSON-LD for Google Search & AI Overviews -->
+  <!-- Schema.org WebSite, ProfilePage & Person JSON-LD for Google Search & AI Overviews -->
   <script id="dynamic-schema-jsonld" type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@graph": [
       {
+        "@type": "WebSite",
+        "@id": "https://dhafran1alqudami-creator.github.io/dhafran-portfolio/#website",
+        "url": "https://dhafran1alqudami-creator.github.io/dhafran-portfolio/",
+        "name": "ظفران القدمي | مدخل بيانات",
+        "alternateName": ["ظفران", "القدمي", "ظفران القدمي", "ظفران مدخل بيانات", "مدخل بيانات عن بعد", "اونكس برو", "Dhafran Alqudami"],
+        "inLanguage": "ar",
+        "publisher": {
+          "@id": "https://dhafran1alqudami-creator.github.io/dhafran-portfolio/#person"
+        }
+      },
+      {
         "@type": "ProfilePage",
         "@id": "https://dhafran1alqudami-creator.github.io/dhafran-portfolio/#profilepage",
         "url": "https://dhafran1alqudami-creator.github.io/dhafran-portfolio/",
         "name": "ظفران القدمي | مدخل بيانات",
+        "isPartOf": {
+          "@id": "https://dhafran1alqudami-creator.github.io/dhafran-portfolio/#website"
+        },
         "inLanguage": "ar",
         "mainEntity": {
           "@id": "https://dhafran1alqudami-creator.github.io/dhafran-portfolio/#person"
@@ -73,6 +89,9 @@
           "height": 800
         },
         "url": "https://dhafran1alqudami-creator.github.io/dhafran-portfolio/",
+        "mainEntityOfPage": {
+          "@id": "https://dhafran1alqudami-creator.github.io/dhafran-portfolio/#profilepage"
+        },
         "telephone": "+966578447139",
         "email": "dhafran1alqudami@gmail.com",
         "worksFor": [
@@ -944,7 +963,7 @@ Through this website, I aim to present a clear and organized picture of my caree
       }
       if (mergedPages.home) {
         mergedPages.home.seoTitleAr = 'ظفران القدمي | مدخل بيانات';
-        if (!mergedPages.home.heroImage || String(mergedPages.home.heroImage).startsWith('data:image/svg+xml')) {
+        if (!mergedPages.home.heroImage || !/^https?:\/\//i.test(String(mergedPages.home.heroImage).trim())) {
           mergedPages.home.heroImage = DEFAULT_PORTRAIT_URL;
         }
       }
@@ -978,9 +997,9 @@ Through this website, I aim to present a clear and organized picture of my caree
         identity: {
           ...base.identity,
           ...(parsed.identity || {}),
-          portraitUrl: (!parsed.identity?.portraitUrl || String(parsed.identity.portraitUrl).startsWith('data:image/svg+xml'))
+          portraitUrl: (!parsed.identity?.portraitUrl || !/^https?:\/\//i.test(String(parsed.identity.portraitUrl).trim()))
             ? DEFAULT_PORTRAIT_URL
-            : parsed.identity.portraitUrl
+            : String(parsed.identity.portraitUrl).trim()
         },
         pageOrder: normalizeFirebaseArray(parsed.pageOrder, base.pageOrder),
         pages: mergedPages,
@@ -1473,19 +1492,35 @@ Through this website, I aim to present a clear and organized picture of my caree
       if (ogTitle) ogTitle.setAttribute('content', pageTitle);
       const ogDesc = document.querySelector('meta[property="og:description"]');
       if (ogDesc) ogDesc.setAttribute('content', pageDesc);
+      const ogUrl = document.querySelector('meta[property="og:url"]');
+      if (ogUrl) ogUrl.setAttribute('content', canonical);
 
       const schemaEl = document.getElementById('dynamic-schema-jsonld');
       if (schemaEl) {
-        const sameAs = (state.meta.socialLinks || []).filter((s) => s.enabled && s.url).map((s) => s.url);
-        const portraitImg = state.identity.portraitUrl || DEFAULT_PORTRAIT_URL;
+        const sameAs = (state.meta.socialLinks || [])
+          .filter((s) => s.enabled && s.url && /^https?:\/\//i.test(String(s.url).trim()))
+          .map((s) => String(s.url).trim());
+        const rawPortrait = String(state.identity.portraitUrl || '').trim();
+        const validPortraitUrl = /^https?:\/\//i.test(rawPortrait) ? rawPortrait : DEFAULT_PORTRAIT_URL;
+        const cleanSiteUrl = baseUrl + '/';
         schemaEl.textContent = JSON.stringify({
           '@context': 'https://schema.org',
           '@graph': [
             {
+              '@type': 'WebSite',
+              '@id': baseUrl + '/#website',
+              url: cleanSiteUrl,
+              name: 'ظفران القدمي | مدخل بيانات',
+              alternateName: ['ظفران القدمي', 'ظفران | مدخل بيانات', 'Dhafran Al-Qudami'],
+              inLanguage: isArabic() ? 'ar' : 'en',
+              publisher: { '@id': baseUrl + '/#person' }
+            },
+            {
               '@type': 'ProfilePage',
               '@id': baseUrl + '/#profilepage',
-              url: baseUrl + '/',
+              url: cleanSiteUrl,
               name: pageTitle,
+              isPartOf: { '@id': baseUrl + '/#website' },
               inLanguage: isArabic() ? 'ar' : 'en',
               mainEntity: { '@id': baseUrl + '/#person' }
             },
@@ -1498,10 +1533,16 @@ Through this website, I aim to present a clear and organized picture of my caree
               alternateName: ['ظفران', 'القدمي', 'ظفران القدمي', 'ظفران مدخل بيانات', state.identity.nameEn, 'Dhafran Alqudami'],
               jobTitle: 'مدخل بيانات عن بعد ومصمم جرافيك',
               description: state.identity.aboutMeAr.replace(/\n+/g, ' '),
-              image: portraitImg,
+              image: {
+                '@type': 'ImageObject',
+                url: validPortraitUrl,
+                width: 800,
+                height: 800
+              },
               telephone: state.meta.phoneNumber,
               email: state.meta.contactEmail,
-              url: baseUrl + '/',
+              url: cleanSiteUrl,
+              mainEntityOfPage: { '@id': baseUrl + '/#profilepage' },
               sameAs,
               worksFor: (state.experiences || []).map((e) => ({ '@type': 'Organization', name: e.companyAr })),
               knowsAbout: ['إدخال البيانات', 'مدخل بيانات عن بعد', 'مدخل بيانات أصناف', 'نظام اونكس برو', 'Onyx Pro', 'تنظيم ومراجعة البيانات', 'التصميم الجرافيكي']
