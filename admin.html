@@ -405,6 +405,7 @@ Through this website, I aim to present a clear and organized picture of my caree
         },
         pageOrder: PAGE_DEFINITIONS.map((p) => p.id),
         pages: pagesConfig,
+        standalonePages: createDefaultStandalonePages(nowIso),
         skills: [
           {
             id: 'sk_1',
@@ -674,6 +675,7 @@ Through this website, I aim to present a clear and organized picture of my caree
         identity: { ...base.identity, ...(parsed.identity || {}) },
         pageOrder: normalizeFirebaseArray(parsed.pageOrder, base.pageOrder),
         pages: mergedPages,
+        standalonePages: normalizeFirebaseArray(parsed.standalonePages, createDefaultStandalonePages()),
         skills: normalizeFirebaseArray(parsed.skills, base.skills),
         experiences: normalizeFirebaseArray(parsed.experiences, base.experiences),
         portfolio: normalizeFirebaseArray(parsed.portfolio, []),
@@ -876,6 +878,7 @@ Through this website, I aim to present a clear and organized picture of my caree
     const ADMIN_MENU_ITEMS = [
       { id: 'dashboard', ar: 'لوحة التحكم الرئيسية', icon: 'layout-dashboard' },
       { id: 'pages_manager', ar: 'إدارة الصفحات', icon: 'file-stack' },
+      { id: 'standalone_pages', ar: 'منشئ الصفحات المستقلة', icon: 'file-plus-2' },
       { id: 'seo_indexing', ar: 'النشر في قوقل والـ SEO', icon: 'search-check' },
       { id: 'social_manager', ar: 'حسابات التواصل الاجتماعي', icon: 'share-2' },
       { id: 'cv_manager', ar: 'إدارة السيرة الذاتية', icon: 'file-badge' },
@@ -1069,6 +1072,7 @@ Through this website, I aim to present a clear and organized picture of my caree
       switch (sectionId) {
         case 'dashboard': ws.innerHTML = renderAdminOverview(); break;
         case 'pages_manager': ws.innerHTML = renderAdminPagesManager(); break;
+        case 'standalone_pages': ws.innerHTML = renderAdminStandalonePages(); break;
         case 'seo_indexing': ws.innerHTML = renderAdminSeoAndGooglePublish(); break;
         case 'social_manager': ws.innerHTML = renderAdminSocialLinksManager(); break;
         case 'cv_manager': ws.innerHTML = renderAdminCvManager(); break;
@@ -1419,6 +1423,414 @@ Through this website, I aim to present a clear and organized picture of my caree
     // =========================================================================
     // Existing Admin Sections (Preserved Intact)
     // =========================================================================
+        // =========================================================================
+    // Media Library Picker Modal (Fixes "اختيار من المكتبة" across all forms)
+    // =========================================================================
+    let __mediaPickerTargetInputId = null;
+
+    function openMediaPickerModal(targetInputId) {
+      __mediaPickerTargetInputId = targetInputId;
+      const items = Array.isArray(state.mediaLibrary) ? state.mediaLibrary : [];
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-lg font-extrabold text-goldLux">اختيار صورة من مكتبة الصور والملفات</h3>
+              <p class="text-xs text-slate-300 mt-0.5">انقر على أي صورة ليتم إدراج رابطها مباشرة في الحقل المطلوب.</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-goldLux/15 text-goldLux text-xs font-bold">${items.length} عنصر</span>
+          </div>
+          ${items.length === 0 ? `
+            <div class="p-6 rounded-xl bg-white/5 border border-white/10 text-center space-y-2">
+              <p class="text-sm text-slate-300">لا توجد صور في المكتبة حالياً.</p>
+              <button type="button" onclick="closeModal(); selectAdminSection('media_library');" class="px-4 py-2 rounded-xl bg-goldLux text-navyDeep text-xs font-extrabold">الانتقال لرفع صور</button>
+            </div>
+          ` : `
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-[60vh] overflow-y-auto p-1">
+              ${items.map((m, idx) => `
+                <button type="button" onclick="selectMediaFromPicker(${idx})" class="group p-2.5 rounded-xl bg-white/5 hover:bg-royalBlue/40 border border-white/10 hover:border-goldLux transition text-right space-y-2">
+                  <div class="h-24 rounded-lg overflow-hidden bg-navyDeep flex items-center justify-center">
+                    <img src="${escapeHtml(m.url)}" alt="${escapeHtml(m.title || '')}" style="transform: rotate(${m.rotation || 0}deg);" class="w-full h-full object-cover group-hover:scale-105 transition-transform" />
+                  </div>
+                  <div class="text-[11px] font-bold text-crispWhite truncate">${escapeHtml(m.title || 'صورة بدون عنوان')}</div>
+                </button>
+              `).join('')}
+            </div>
+          `}
+        </div>
+      `);
+    }
+
+    function selectMediaFromPicker(index) {
+      const items = Array.isArray(state.mediaLibrary) ? state.mediaLibrary : [];
+      const chosen = items[index];
+      if (!chosen || !__mediaPickerTargetInputId) return;
+      const inputEl = document.getElementById(__mediaPickerTargetInputId);
+      if (inputEl) {
+        inputEl.value = chosen.url;
+        inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+        inputEl.dispatchEvent(new Event('change', { bubbles: true }));
+        showToast(`تم اختيار «${chosen.title || 'الصورة'}» وإدراجها في الحقل`);
+      }
+      closeModal();
+    }
+
+    // =========================================================================
+    // Standalone Pages Builder & HTML Exporter (SEO, OpenGraph, JSON-LD)
+    // =========================================================================
+    function createDefaultStandalonePages(nowIso = new Date().toISOString()) {
+      return [
+        {
+          id: 'sp_qalaat_alfaisali',
+          title: 'قلعة الفيصلي',
+          slug: 'qalaat-alfaisali',
+          seoTitle: 'قلعة الفيصلي | مقالات ومحتوى تراثي وثقافي — ظفران القدمي',
+          seoDescription: 'صفحة قلعة الفيصلي المستقلة: تضم سبعة مقالات مختارة في الهوية والتراث والإدارة والإبداع بنفس هوية موقع ظفران القدمي.',
+          keywords: 'قلعة الفيصلي, ظفران القدمي, مقالات, تراث, إدارة البيانات, التصميم الجرافيكي',
+          canonicalBase: 'https://dhafran1alqudami-creator.github.io/dhafran-portfolio',
+          heroImage: '',
+          developerUrl: 'index.html',
+          developerLabel: 'الدخول إلى موقع المطور',
+          subtitle: 'مساحة ثقافية ومعرفية مستقلة تضم سبعة مقالات مختارة بهوية بصرية أنيقة متوافقة مع محركات البحث.',
+          sections: [
+            { id: 'sec_1', title: 'المقال الأول: البدايات وبناء الأساس المتين', body: 'كل مشروع ناجح يبدأ برؤية واضحة وتخطيط دقيق. في قلعة الفيصلي نرصد كيف تُبنى الركائز الأولى للأعمال المستدامة عبر الانضباط والتنظيم وتحديد الأولويات.', imageUrl: '' },
+            { id: 'sec_2', title: 'المقال الثاني: دقة البيانات ودورها في القرار السليم', body: 'البيانات المنظمة هي حجر الزاوية في أي بيئة عمل حديثة. مراجعة الأصناف والأسعار والتواريخ تمنح الإدارة قدرة أعلى على التنبؤ وتقليل الهدر ورفع الجودة.', imageUrl: '' },
+            { id: 'sec_3', title: 'المقال الثالث: جمال التصميم كرسالة تواصل مؤثرة', body: 'التصميم الجرافيكي ليس مجرد ألوان وزخارف، بل لغة بصرية تختصر الرسالة وتمنح الهوية حضوراً مهيباً يرسخ في ذهن المتلقي منذ اللحظة الأولى.', imageUrl: '' },
+            { id: 'sec_4', title: 'المقال الرابع: الانضباط المهني وتحمل المسؤولية', body: 'العمل بروح الفريق وتغطية المهام بإتقان يصنع الفارق الحقيقي في بيئة العمل، ويحوّل التحديات اليومية إلى فرص لإثبات الكفاءة وبناء الثقة.', imageUrl: '' },
+            { id: 'sec_5', title: 'المقال الخامس: التحول الرقمي والأدوات الخفيفة', body: 'الاستفادة من تطبيقات الويب الخفيفة وقواعد البيانات السحابية المجانية تمكّن الأفراد والمؤسسات الصغيرة من إدارة عملياتهم بكفاءة عالية وتكلفة صفرية.', imageUrl: '' },
+            { id: 'sec_6', title: 'المقال السادس: الشغف الإبداعي وتطوير الذات المستمر', body: 'المزج بين المهارة التقنية والحس الأدبي والفني يفتح آفاقاً جديدة للإبداع، ويحافظ على الدافع الداخلي للاستمرار والتعلم ومواكبة التطور.', imageUrl: '' },
+            { id: 'sec_7', title: 'المقال السابع: نحو مستقبل يجمع الأصالة بالابتكار', body: 'المستقبل لمن يحافظ على قيمه الأصيلة ويستثمر في أدوات العصر الحديثة. قلعة الفيصلي هي محطة توثيق لهذا التوازن بين الجذور والطموح.', imageUrl: '' }
+          ],
+          footerText: '© 2026 قلعة الفيصلي — جميع الحقوق محفوظة | تطوير وإشراف ظفران القدمي',
+          updatedAt: nowIso
+        }
+      ];
+    }
+
+    let activeStandalonePageId = 'sp_qalaat_alfaisali';
+
+    function renderAdminStandalonePages() {
+      if (!Array.isArray(state.standalonePages) || state.standalonePages.length === 0) {
+        state.standalonePages = createDefaultStandalonePages();
+      }
+      const current = state.standalonePages.find((p) => p.id === activeStandalonePageId) || state.standalonePages[0];
+      activeStandalonePageId = current.id;
+
+      return `
+        <div class="space-y-6">
+          <div class="glass-card p-6 space-y-4 border-goldLux/45">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="text-lg font-extrabold text-goldLux">منشئ ومصدّر الصفحات المستقلة (GitHub Pages Ready)</h3>
+                <p class="text-xs text-slate-300 mt-1">أنشئ صفحات برابط مستقل (slug) مهيأة بالكامل للـ SEO وOpen Graph وJSON-LD مع زر الدخول لموقع المطور وإمكانية إضافة الصور في أي قسم وتصدير ملف HTML جاهز.</p>
+              </div>
+              <button type="button" onclick="createNewStandalonePage()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-goldLux to-amber-500 text-navyDeep font-extrabold text-xs shadow-gold">
+                + إنشاء صفحة مستقلة جديدة
+              </button>
+            </div>
+
+            <div class="flex flex-wrap gap-2 pt-1">
+              ${state.standalonePages.map((sp) => `
+                <button type="button" onclick="activeStandalonePageId='${sp.id}'; renderAdminSection('standalone_pages');" class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${sp.id === current.id ? 'bg-goldLux text-navyDeep shadow-gold' : 'bg-white/10 hover:bg-white/15 text-crispWhite'}">
+                  ${escapeHtml(sp.title)} <span class="opacity-70">(${escapeHtml(sp.slug)}.html)</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="glass-card p-6 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/10">
+              <h4 class="text-base font-extrabold text-crispWhite">تحرير الصفحة: <span class="text-goldLux">${escapeHtml(current.title)}</span></h4>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="saveCurrentStandalonePage()" class="px-4 py-2 rounded-xl bg-goldLux text-navyDeep font-extrabold text-xs">حفظ التعديلات</button>
+                <button type="button" onclick="exportStandalonePageHtml('${current.id}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs flex items-center gap-1.5">
+                  <i data-lucide="download" class="w-4 h-4"></i>
+                  <span>تصدير HTML مستقل</span>
+                </button>
+                ${state.standalonePages.length > 1 ? `<button type="button" onclick="deleteStandalonePage('${current.id}')" class="px-3 py-2 rounded-xl bg-rose-500/20 text-rose-300 text-xs font-bold">حذف الصفحة</button>` : ''}
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-goldLux mb-1">عنوان الصفحة الرئيسي</label>
+                <input id="sp-title" type="text" value="${escapeHtml(current.title)}" class="w-full px-3.5 py-2 rounded-xl bg-navyDeep border border-goldLux/30 text-sm text-crispWhite" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-goldLux mb-1">الرابط المستقل (Slug بدون .html)</label>
+                <input id="sp-slug" type="text" dir="ltr" value="${escapeHtml(current.slug)}" placeholder="qalaat-alfaisali" class="w-full px-3.5 py-2 rounded-xl bg-navyDeep border border-goldLux/30 text-sm text-crispWhite" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-goldLux mb-1">عنوان SEO لمحركات البحث</label>
+                <input id="sp-seo-title" type="text" value="${escapeHtml(current.seoTitle)}" class="w-full px-3.5 py-2 rounded-xl bg-navyDeep border border-goldLux/30 text-sm text-crispWhite" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-goldLux mb-1">رابط موقعك الأساسي (Canonical Base URL)</label>
+                <input id="sp-canonical-base" type="url" dir="ltr" value="${escapeHtml(current.canonicalBase || '')}" placeholder="https://dhafran1alqudami-creator.github.io/dhafran-portfolio" class="w-full px-3.5 py-2 rounded-xl bg-navyDeep border border-goldLux/30 text-sm text-crispWhite" />
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-xs font-bold text-goldLux mb-1">وصف SEO (Meta Description)</label>
+                <textarea id="sp-seo-desc" rows="2" class="w-full px-3.5 py-2 rounded-xl bg-navyDeep border border-goldLux/30 text-sm text-crispWhite">${escapeHtml(current.seoDescription || '')}</textarea>
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-xs font-bold text-goldLux mb-1">الكلمات المفتاحية (Keywords)</label>
+                <input id="sp-keywords" type="text" value="${escapeHtml(current.keywords || '')}" class="w-full px-3.5 py-2 rounded-xl bg-navyDeep border border-goldLux/30 text-sm text-crispWhite" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-goldLux mb-1">رابط زر الدخول إلى موقع المطور</label>
+                <input id="sp-dev-url" type="text" dir="ltr" value="${escapeHtml(current.developerUrl || 'index.html')}" class="w-full px-3.5 py-2 rounded-xl bg-navyDeep border border-goldLux/30 text-sm text-crispWhite" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-goldLux mb-1">نص زر الدخول إلى موقع المطور</label>
+                <input id="sp-dev-label" type="text" value="${escapeHtml(current.developerLabel || 'الدخول إلى موقع المطور')}" class="w-full px-3.5 py-2 rounded-xl bg-navyDeep border border-goldLux/30 text-sm text-crispWhite" />
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-xs font-bold text-goldLux mb-1">النص الترحيبي / الوصف المختصر أعلى الصفحة</label>
+                <textarea id="sp-subtitle" rows="2" class="w-full px-3.5 py-2 rounded-xl bg-navyDeep border border-goldLux/30 text-sm text-crispWhite">${escapeHtml(current.subtitle || '')}</textarea>
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-xs font-bold text-goldLux mb-1">صورة الغلاف (اختياري)</label>
+                <div class="flex flex-col sm:flex-row gap-2">
+                  <input id="sp-hero-img" type="text" value="${escapeHtml(current.heroImage || '')}" placeholder="رابط الصورة أو اختيار من المكتبة" class="flex-1 px-3.5 py-2 rounded-xl bg-navyDeep border border-goldLux/30 text-sm text-crispWhite" />
+                  <button type="button" onclick="openMediaPickerModal('sp-hero-img')" class="px-4 py-2 rounded-xl bg-royalBlue/70 hover:bg-royalBlue border border-goldLux/40 text-goldLux text-xs font-extrabold flex items-center justify-center gap-1.5 shrink-0">
+                    <i data-lucide="images" class="w-4 h-4"></i>
+                    <span>اختيار من المكتبة</span>
+                  </button>
+                </div>
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-xs font-bold text-goldLux mb-1">نص التذييل (Footer)</label>
+                <input id="sp-footer-text" type="text" value="${escapeHtml(current.footerText || '')}" class="w-full px-3.5 py-2 rounded-xl bg-navyDeep border border-goldLux/30 text-sm text-crispWhite" />
+              </div>
+            </div>
+
+            <div class="pt-4 border-t border-white/10 space-y-4">
+              <div class="flex items-center justify-between">
+                <h5 class="text-sm font-extrabold text-goldLux">أقسام ومقالات الصفحة (${(current.sections || []).length})</h5>
+                <button type="button" onclick="addStandaloneSection()" class="px-3.5 py-1.5 rounded-xl bg-royalBlue/70 hover:bg-royalBlue border border-goldLux/40 text-goldLux text-xs font-bold">+ إضافة قسم / مقال جديد</button>
+              </div>
+              <div class="space-y-4">
+                ${(current.sections || []).map((sec, idx) => `
+                  <div class="p-4 rounded-xl bg-white/5 border border-white/10 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-xs font-extrabold text-goldLux">قسم #${idx + 1}</span>
+                      <button type="button" onclick="removeStandaloneSection(${idx})" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 text-xs font-bold">حذف القسم</button>
+                    </div>
+                    <input id="sp-sec-title-${idx}" type="text" value="${escapeHtml(sec.title || '')}" placeholder="عنوان القسم أو المقال" class="w-full px-3 py-2 rounded-xl bg-navyDeep border border-goldLux/30 text-sm text-crispWhite" />
+                    <textarea id="sp-sec-body-${idx}" rows="3" placeholder="محتوى القسم أو المقال..." class="w-full px-3 py-2 rounded-xl bg-navyDeep border border-goldLux/30 text-sm text-crispWhite">${escapeHtml(sec.body || '')}</textarea>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                      <input id="sp-sec-img-${idx}" type="text" value="${escapeHtml(sec.imageUrl || '')}" placeholder="صورة القسم (رابط أو اختيار من المكتبة)" class="flex-1 px-3 py-2 rounded-xl bg-navyDeep border border-goldLux/30 text-xs text-crispWhite" />
+                      <button type="button" onclick="openMediaPickerModal('sp-sec-img-${idx}')" class="px-3.5 py-2 rounded-xl bg-royalBlue/70 hover:bg-royalBlue border border-goldLux/40 text-goldLux text-xs font-bold flex items-center justify-center gap-1.5 shrink-0">
+                        <i data-lucide="images" class="w-4 h-4"></i>
+                        <span>اختيار من المكتبة</span>
+                      </button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function collectCurrentStandalonePageInputs() {
+      const current = (state.standalonePages || []).find((p) => p.id === activeStandalonePageId);
+      if (!current) return null;
+      const slugRaw = (document.getElementById('sp-slug')?.value || current.slug || 'page').trim().toLowerCase().replace(/[^a-z0-9-_]+/g, '-').replace(/^-+|-+$/g, '');
+      current.title = (document.getElementById('sp-title')?.value || '').trim() || current.title;
+      current.slug = slugRaw || 'page';
+      current.seoTitle = (document.getElementById('sp-seo-title')?.value || '').trim() || current.title;
+      current.canonicalBase = (document.getElementById('sp-canonical-base')?.value || '').trim().replace(/\/+$/, '');
+      current.seoDescription = (document.getElementById('sp-seo-desc')?.value || '').trim();
+      current.keywords = (document.getElementById('sp-keywords')?.value || '').trim();
+      current.developerUrl = (document.getElementById('sp-dev-url')?.value || '').trim() || 'index.html';
+      current.developerLabel = (document.getElementById('sp-dev-label')?.value || '').trim() || 'الدخول إلى موقع المطور';
+      current.subtitle = (document.getElementById('sp-subtitle')?.value || '').trim();
+      current.heroImage = (document.getElementById('sp-hero-img')?.value || '').trim();
+      current.footerText = (document.getElementById('sp-footer-text')?.value || '').trim();
+      current.sections = (current.sections || []).map((sec, idx) => ({
+        ...sec,
+        title: (document.getElementById(`sp-sec-title-${idx}`)?.value || sec.title || '').trim(),
+        body: (document.getElementById(`sp-sec-body-${idx}`)?.value || sec.body || '').trim(),
+        imageUrl: (document.getElementById(`sp-sec-img-${idx}`)?.value || sec.imageUrl || '').trim()
+      }));
+      current.updatedAt = new Date().toISOString();
+      return current;
+    }
+
+    function saveCurrentStandalonePage() {
+      const current = collectCurrentStandalonePageInputs();
+      if (!current) return;
+      addAuditLog('حفظ تعديلات صفحة مستقلة', `${current.title} (${current.slug}.html)`);
+      saveState();
+      showToast('تم حفظ إعدادات الصفحة المستقلة بنجاح');
+      renderAdminSection('standalone_pages');
+    }
+
+    function createNewStandalonePage() {
+      const title = prompt('أدخل عنوان الصفحة المستقلة الجديدة:');
+      if (!title || !title.trim()) return;
+      const slugInput = prompt('أدخل الرابط الإنجليزي (slug) مثال: my-article :', 'new-page-' + Date.now().toString().slice(-4));
+      const slug = (slugInput || 'new-page').trim().toLowerCase().replace(/[^a-z0-9-_]+/g, '-').replace(/^-+|-+$/g, '') || ('page-' + Date.now().toString().slice(-4));
+      const newPage = {
+        id: 'sp_' + Date.now(),
+        title: title.trim(),
+        slug,
+        seoTitle: `${title.trim()} | ظفران القدمي`,
+        seoDescription: `صفحة ${title.trim()} المستقلة.`,
+        keywords: `${title.trim()}, ظفران القدمي`,
+        canonicalBase: (state.meta.siteUrl || 'https://dhafran1alqudami-creator.github.io/dhafran-portfolio').replace(/\/+$/, ''),
+        heroImage: '',
+        developerUrl: 'index.html',
+        developerLabel: 'الدخول إلى موقع المطور',
+        subtitle: 'وصف مختصر يظهر أسفل عنوان الصفحة.',
+        sections: [{ id: 'sec_' + Date.now(), title: 'القسم الأول', body: 'اكتب محتوى هذا القسم هنا...', imageUrl: '' }],
+        footerText: `© ${new Date().getFullYear()} ${title.trim()} — تطوير وإشراف ظفران القدمي`,
+        updatedAt: new Date().toISOString()
+      };
+      if (!Array.isArray(state.standalonePages)) state.standalonePages = [];
+      state.standalonePages.push(newPage);
+      activeStandalonePageId = newPage.id;
+      addAuditLog('إنشاء صفحة مستقلة جديدة', `${newPage.title} (${slug}.html)`);
+      saveState();
+      renderAdminSection('standalone_pages');
+      showToast('تم إنشاء الصفحة المستقلة الجديدة');
+    }
+
+    function deleteStandalonePage(id) {
+      if (!Array.isArray(state.standalonePages) || state.standalonePages.length <= 1) return;
+      state.standalonePages = state.standalonePages.filter((p) => p.id !== id);
+      activeStandalonePageId = state.standalonePages[0].id;
+      addAuditLog('حذف صفحة مستقلة', id);
+      saveState();
+      renderAdminSection('standalone_pages');
+      showToast('تم حذف الصفحة المستقلة');
+    }
+
+    function addStandaloneSection() {
+      const current = collectCurrentStandalonePageInputs();
+      if (!current) return;
+      current.sections.push({
+        id: 'sec_' + Date.now(),
+        title: `قسم جديد #${current.sections.length + 1}`,
+        body: '',
+        imageUrl: ''
+      });
+      saveState();
+      renderAdminSection('standalone_pages');
+    }
+
+    function removeStandaloneSection(idx) {
+      const current = collectCurrentStandalonePageInputs();
+      if (!current) return;
+      current.sections.splice(idx, 1);
+      saveState();
+      renderAdminSection('standalone_pages');
+    }
+
+    function buildStandalonePageHtml(page) {
+      const baseUrl = (page.canonicalBase || 'https://dhafran1alqudami-creator.github.io/dhafran-portfolio').replace(/\/+$/, '');
+      const canonicalUrl = `${baseUrl}/${page.slug}.html`;
+      const ogImg = page.heroImage ? `<meta property="og:image" content="${escapeHtml(page.heroImage)}" />` : '';
+      const jsonLd = JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "name": page.seoTitle || page.title,
+        "description": page.seoDescription || page.subtitle || '',
+        "url": canonicalUrl,
+        "author": { "@type": "Person", "name": state.identity.nameAr || "ظفران القدمي" }
+      }, null, 2);
+
+      const sectionsHtml = (page.sections || []).map((sec, i) => `
+      <article class="glass-card p-6 sm:p-8 space-y-4">
+        <div class="flex items-center gap-3">
+          <span class="w-8 h-8 rounded-lg bg-goldLux/20 border border-goldLux/50 text-goldLux text-sm font-extrabold flex items-center justify-center shrink-0">${i + 1}</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-goldLux">${escapeHtml(sec.title)}</h2>
+        </div>
+        ${sec.imageUrl ? `<div class="rounded-2xl overflow-hidden border border-goldLux/25 max-h-96"><img src="${escapeHtml(sec.imageUrl)}" alt="${escapeHtml(sec.title)}" class="w-full h-full object-cover" loading="lazy" /></div>` : ''}
+        <p class="text-sm sm:text-base leading-8 text-slate-200 whitespace-pre-line">${escapeHtml(sec.body)}</p>
+      </article>`).join('\n');
+
+      return `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeHtml(page.seoTitle || page.title)}</title>
+  <meta name="description" content="${escapeHtml(page.seoDescription || page.subtitle || '')}" />
+  <meta name="keywords" content="${escapeHtml(page.keywords || '')}" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="${escapeHtml(canonicalUrl)}" />
+  <meta property="og:title" content="${escapeHtml(page.seoTitle || page.title)}" />
+  <meta property="og:description" content="${escapeHtml(page.seoDescription || page.subtitle || '')}" />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="${escapeHtml(canonicalUrl)}" />
+  ${ogImg}
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">
+${jsonLd}
+  <\/script>
+  <script src="https://cdn.tailwindcss.com"><\/script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: { navyDeep: '#071426', royalBlue: '#123B75', goldLux: '#D4AF37', crispWhite: '#F5F5F5' },
+          fontFamily: { cairo: ['Cairo', 'sans-serif'] }
+        }
+      }
+    };
+  <\/script>
+  <style>
+    body { background: #071426; color: #F5F5F5; font-family: 'Cairo', sans-serif; margin: 0; }
+    .glass-card { background: rgba(18, 59, 117, 0.22); backdrop-filter: blur(14px); border: 1px solid rgba(212, 175, 55, 0.28); border-radius: 1.25rem; }
+    .gold-gradient-text { background: linear-gradient(120deg, #D4AF37 0%, #F7E28B 45%, #C69A24 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <header class="border-b border-goldLux/20 bg-[#050f1d]/85 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="text-base sm:text-lg font-black gold-gradient-text truncate">${escapeHtml(page.title)}</div>
+      <a href="${escapeHtml(page.developerUrl || 'index.html')}" class="px-4 py-2 rounded-xl bg-gradient-to-r from-goldLux to-amber-500 text-navyDeep font-extrabold text-xs sm:text-sm shrink-0">
+        ${escapeHtml(page.developerLabel || 'الدخول إلى موقع المطور')}
+      </a>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-10 space-y-8">
+    <section class="glass-card p-6 sm:p-10 text-center space-y-4">
+      <h1 class="text-3xl sm:text-4xl font-black gold-gradient-text">${escapeHtml(page.title)}</h1>
+      ${page.subtitle ? `<p class="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto leading-relaxed">${escapeHtml(page.subtitle)}</p>` : ''}
+      ${page.heroImage ? `<div class="rounded-2xl overflow-hidden border border-goldLux/30 max-h-[420px] mt-4"><img src="${escapeHtml(page.heroImage)}" alt="${escapeHtml(page.title)}" class="w-full h-full object-cover" /></div>` : ''}
+    </section>
+
+    <div class="space-y-6">
+${sectionsHtml}
+    </div>
+  </main>
+
+  <footer class="border-t border-goldLux/20 bg-[#050f1d] py-6 px-4 text-center text-xs sm:text-sm text-slate-400">
+    <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div>${escapeHtml(page.footerText || '')}</div>
+      <a href="${escapeHtml(page.developerUrl || 'index.html')}" class="text-goldLux hover:underline font-bold">${escapeHtml(page.developerLabel || 'الدخول إلى موقع المطور')}</a>
+    </div>
+  </footer>
+</body>
+</html>`;
+    }
+
+    function exportStandalonePageHtml(pageId) {
+      const current = collectCurrentStandalonePageInputs() || (state.standalonePages || []).find((p) => p.id === pageId);
+      if (!current) return;
+      saveState();
+      const htmlOutput = buildStandalonePageHtml(current);
+      const filename = `${current.slug || 'page'}.html`;
+      downloadSeoFile(filename, htmlOutput, 'text/html');
+      addAuditLog('تصدير صفحة مستقلة HTML', filename);
+    }
+
     function renderAdminOverview() {
       const unreadMsgs = state.messages.filter((m) => m.status === 'unread').length;
       const activeFollowers = state.followers.filter((f) => f.active).length;
@@ -1704,7 +2116,13 @@ Through this website, I aim to present a clear and organized picture of my caree
         return `
           <div class="space-y-3">
             <label class="block text-xs font-bold text-goldLux">صورة الصفحة المستقلة (رابط أو اختيار من المكتبة)</label>
-            <input id="cfg-page-hero-img" type="text" value="${escapeHtml(p.heroImage || '')}" class="w-full px-3 py-2 rounded-xl bg-navyDeep border border-goldLux/30 text-sm" />
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="cfg-page-hero-img" type="text" value="${escapeHtml(p.heroImage || '')}" class="flex-1 px-3 py-2 rounded-xl bg-navyDeep border border-goldLux/30 text-sm" />
+              <button type="button" onclick="openMediaPickerModal('cfg-page-hero-img')" class="px-4 py-2 rounded-xl bg-royalBlue/70 hover:bg-royalBlue border border-goldLux/40 text-goldLux text-xs font-extrabold flex items-center justify-center gap-1.5 shrink-0">
+                <i data-lucide="images" class="w-4 h-4"></i>
+                <span>اختيار من المكتبة</span>
+              </button>
+            </div>
             <div class="flex flex-wrap gap-2">
               ${state.mediaLibrary.map((m) => `
                 <button type="button" onclick="document.getElementById('cfg-page-hero-img').value='${escapeHtml(m.url)}'" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs flex items-center gap-2">
@@ -2001,7 +2419,13 @@ Through this website, I aim to present a clear and organized picture of my caree
           <form onsubmit="addCollectionItem(event, '${collectionKey}')" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <input id="col-title-ar" type="text" required placeholder="العنوان (عربي)" class="px-3 py-2 rounded-xl bg-navyDeep border border-goldLux/30 text-sm" />
             <input id="col-cat" type="text" placeholder="التصنيف (مثال: تصميم جرافيكي، بيانات)" class="px-3 py-2 rounded-xl bg-navyDeep border border-goldLux/30 text-sm" />
-            <input id="col-img" type="text" placeholder="رابط الصورة أو اختيار من المكتبة" class="sm:col-span-2 px-3 py-2 rounded-xl bg-navyDeep border border-goldLux/30 text-sm" />
+            <div class="sm:col-span-2 flex flex-col sm:flex-row gap-2">
+              <input id="col-img" type="text" placeholder="رابط الصورة أو اختيار من المكتبة" class="flex-1 px-3 py-2 rounded-xl bg-navyDeep border border-goldLux/30 text-sm" />
+              <button type="button" onclick="openMediaPickerModal('col-img')" class="px-4 py-2 rounded-xl bg-royalBlue/70 hover:bg-royalBlue border border-goldLux/40 text-goldLux text-xs font-extrabold flex items-center justify-center gap-1.5 shrink-0">
+                <i data-lucide="images" class="w-4 h-4"></i>
+                <span>اختيار من المكتبة</span>
+              </button>
+            </div>
             <textarea id="col-desc-ar" rows="2" placeholder="الوصف التفصيلي (عربي)" class="sm:col-span-2 px-3 py-2 rounded-xl bg-navyDeep border border-goldLux/30 text-sm"></textarea>
             <button type="submit" class="sm:col-span-2 py-2.5 rounded-xl bg-goldLux text-navyDeep font-extrabold text-xs sm:text-sm">+ إضافة عنصر جديد</button>
           </form>
@@ -2059,7 +2483,13 @@ Through this website, I aim to present a clear and organized picture of my caree
           <form onsubmit="addCertificateItem(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <input id="cert-title" type="text" required placeholder="اسم الشهادة أو الدورة" class="px-3 py-2 rounded-xl bg-navyDeep border border-goldLux/30 text-sm" />
             <input id="cert-issuer" type="text" placeholder="الجهة المانحة" class="px-3 py-2 rounded-xl bg-navyDeep border border-goldLux/30 text-sm" />
-            <input id="cert-file" type="text" placeholder="رابط الصورة أو الملف" class="sm:col-span-2 px-3 py-2 rounded-xl bg-navyDeep border border-goldLux/30 text-sm" />
+            <div class="sm:col-span-2 flex flex-col sm:flex-row gap-2">
+              <input id="cert-file" type="text" placeholder="رابط الصورة أو الملف" class="flex-1 px-3 py-2 rounded-xl bg-navyDeep border border-goldLux/30 text-sm" />
+              <button type="button" onclick="openMediaPickerModal('cert-file')" class="px-4 py-2 rounded-xl bg-royalBlue/70 hover:bg-royalBlue border border-goldLux/40 text-goldLux text-xs font-extrabold flex items-center justify-center gap-1.5 shrink-0">
+                <i data-lucide="images" class="w-4 h-4"></i>
+                <span>اختيار من المكتبة</span>
+              </button>
+            </div>
             <label class="sm:col-span-2 flex items-center gap-2 text-xs"><input id="cert-dl" type="checkbox" checked class="accent-goldLux" /><span>السماح للزوار بتحميل الشهادة</span></label>
             <button type="submit" class="sm:col-span-2 py-2.5 rounded-xl bg-goldLux text-navyDeep font-extrabold text-xs sm:text-sm">+ إضافة شهادة / دورة</button>
           </form>
