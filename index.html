@@ -2786,8 +2786,7 @@ ${t('البريد', 'Email')}: ${state.meta.contactEmail}`;
     <!-- Chat Window -->
     <div
       id="ai-assistant-window"
-      class="hidden fixed bottom-24 z-[80] w-[calc(100vw-2rem)] sm:w-96 max-h-[70vh] flex flex-col glass-card border border-goldLux/45 shadow-goldStrong overflow-hidden rounded-2xl"
-      style="left: 1.5rem;"
+      class="hidden fixed inset-3 sm:inset-auto sm:bottom-6 sm:left-6 z-[95] w-auto sm:w-[680px] md:w-[760px] h-[88vh] sm:h-[82vh] max-h-[90vh] flex flex-col glass-card border border-goldLux/55 shadow-goldStrong overflow-hidden rounded-3xl"
     >
       <!-- Header -->
       <div class="px-4 py-3 bg-gradient-to-r from-navyDeep via-royalBlue/90 to-navyDeep border-b border-goldLux/30 flex items-center justify-between gap-3">
@@ -2813,11 +2812,22 @@ ${t('البريد', 'Email')}: ${state.meta.contactEmail}`;
         </button>
       </div>
 
-      <!-- Messages Area -->
-      <div
-        id="ai-assistant-messages"
-        class="flex-1 overflow-y-auto p-4 space-y-3 bg-navyDeep/70 min-h-[240px] max-h-[42vh]"
-      ></div>
+      <!-- Messages Area (with subtle transparent portrait background) -->
+      <div class="relative flex-1 overflow-hidden bg-navyDeep">
+        <div
+          id="ai-assistant-bg-portrait"
+          class="absolute inset-0 bg-cover bg-center bg-no-repeat pointer-events-none"
+          style="opacity: 0.16; filter: blur(0.5px);"
+        ></div>
+        <div
+          class="absolute inset-0 pointer-events-none"
+          style="background: linear-gradient(180deg, rgba(7, 20, 38, 0.72) 0%, rgba(7, 20, 38, 0.58) 50%, rgba(7, 20, 38, 0.78) 100%);"
+        ></div>
+        <div
+          id="ai-assistant-messages"
+          class="relative z-10 h-full overflow-y-auto p-5 space-y-4"
+        ></div>
+      </div>
 
       <!-- Input Form -->
       <form
@@ -2879,6 +2889,17 @@ ${t('البريد', 'Email')}: ${state.meta.contactEmail}`;
         toggleBtn.title = ar ? "اسأل الذكاء الاصطناعي AI" : "Ask AI Assistant";
         if (hintTextEl) {
           hintTextEl.textContent = ar ? "ذكاء اصطناعي AI — اسألني" : "AI Assistant — Ask me";
+        }
+        const bgPortraitEl = document.getElementById("ai-assistant-bg-portrait");
+        if (bgPortraitEl) {
+          const portraitSrc =
+            (typeof state !== "undefined" &&
+              state.identity &&
+              state.identity.portraitUrl) ||
+            (typeof DEFAULT_PORTRAIT_SVG !== "undefined" ? DEFAULT_PORTRAIT_SVG : "");
+          if (portraitSrc) {
+            bgPortraitEl.style.backgroundImage = `url("${portraitSrc}")`;
+          }
         }
 
         const waOnLeft =
